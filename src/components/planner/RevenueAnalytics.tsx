@@ -49,7 +49,7 @@ export const RevenueAnalytics: React.FC<RevenueAnalyticsProps> = ({
     {
       id: 'bv-1',
       businessName: 'Bo-Kaap Gourmet Bunny Chow',
-      ownerName: 'Zainab Hendricks',
+      ownerName: 'Amina Adams',
       spotId: 'SPOT-A1 (Prime Food Corner)',
       category: '#ArtisanalFood',
       amountPaidZar: 1250.00,

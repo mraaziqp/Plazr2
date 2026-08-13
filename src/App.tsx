@@ -44,6 +44,9 @@ import { CoBrandedGraphicGenerator } from './components/CoBrandedGraphicGenerato
 import { MarketDiscovery } from './components/vendor/MarketDiscovery';
 import { StallPicker } from './components/vendor/StallPicker';
 import { VendorApplicationsList } from './components/vendor/VendorApplicationsList';
+import { SalesDashboard } from './components/vendor/SalesDashboard';
+import { AdminDashboard } from './components/admin/AdminDashboard';
+import { isSuperAdminEmail } from './lib/db';
 
 import { ApplicantSwipeDashboard } from './components/planner/ApplicantSwipeDashboard';
 import { OrganizerVendorDirectory } from './components/planner/OrganizerVendorDirectory';
@@ -91,12 +94,12 @@ export default function App() {
   const [walletTransactions, setWalletTransactions] = useState<WalletTransaction[]>(INITIAL_WALLET_TRANSACTIONS);
   const [walletBalanceZar, setWalletBalanceZar] = useState<number>(2850.00);
 
-  // Vendor Active Tab: 'discovery' | 'applications' | 'vault'
-  const [vendorActiveTab, setVendorActiveTab] = useState<'discovery' | 'applications' | 'vault'>('discovery');
+  // Vendor Active Tab: 'discovery' | 'applications' | 'sales' | 'vault'
+  const [vendorActiveTab, setVendorActiveTab] = useState<'discovery' | 'applications' | 'sales' | 'vault'>('discovery');
   const [vendorDiscoveryMode, setVendorDiscoveryMode] = useState<'explore' | 'applications_active'>('explore');
 
-  // Planner Active Tab: 'queue' | 'directory' | 'floorplan' | 'revenue' | 'gate_loadin'
-  const [plannerActiveTab, setPlannerActiveTab] = useState<'queue' | 'directory' | 'floorplan' | 'revenue' | 'gate_loadin'>('queue');
+  // Planner Active Tab: 'directory' | 'queue' | 'floorplan' | 'revenue' | 'gate_loadin'
+  const [plannerActiveTab, setPlannerActiveTab] = useState<'directory' | 'queue' | 'floorplan' | 'revenue' | 'gate_loadin'>('directory');
 
   // Device Frame View Option for Vendor Mobile App View
   const [mobileFrameMode, setMobileFrameMode] = useState<boolean>(false);
@@ -137,12 +140,108 @@ export default function App() {
     }
   };
 
-  // Role Protection Guard: Restrict Organiser Dashboard unless explicitly registered as an organiser
+  // Role Protection Guard: Restrict Admin and Organiser Dashboards strictly to authorized users
   useEffect(() => {
-    if (activeRole === 'planner' && registeredUser?.role !== 'planner') {
+    if (activeRole === 'admin' && !isSuperAdminEmail(registeredUser?.email)) {
+      setActiveRole('vendor');
+    }
+    if (activeRole === 'planner' && registeredUser?.role !== 'planner' && !isSuperAdminEmail(registeredUser?.email)) {
       setActiveRole('vendor');
     }
   }, [activeRole, registeredUser]);
+
+  // Load saved user session on mount
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('plazr_user');
+      if (saved) {
+        let parsedUser: RegisteredUser = JSON.parse(saved);
+        if (isSuperAdminEmail(parsedUser.email)) {
+          parsedUser = { ...parsedUser, role: 'admin' };
+        }
+        setRegisteredUser(parsedUser);
+        setActiveRole(parsedUser.role || 'vendor');
+        setVendorProfile(prev => ({
+          ...prev,
+          ownerName: parsedUser.fullName || prev.ownerName,
+          businessName: parsedUser.businessOrOrgName || prev.businessName,
+          email: parsedUser.email || prev.email,
+          phone: parsedUser.phone || prev.phone,
+          city: parsedUser.city || prev.city,
+          category: parsedUser.categoryOrVenue || prev.category,
+          interests: parsedUser.interests || prev.interests
+        }));
+      }
+    } catch (err) {
+      console.error('Error restoring user session:', err);
+    }
+  }, []);
+
+  const handleRegisterComplete = (user: RegisteredUser) => {
+    let activeUser = user;
+    if (isSuperAdminEmail(user.email)) {
+      activeUser = { ...user, role: 'admin' };
+    }
+
+    setRegisteredUser(activeUser);
+    try {
+      localStorage.setItem('plazr_user', JSON.stringify(activeUser));
+    } catch (err) {
+      console.error('Error saving user session:', err);
+    }
+
+    setActiveRole(activeUser.role);
+
+    setVendorProfile(prev => ({
+      ...prev,
+      ownerName: user.fullName || prev.ownerName,
+      businessName: user.businessOrOrgName || prev.businessName,
+      email: user.email || prev.email,
+      phone: user.phone || prev.phone,
+      city: user.city || prev.city,
+      category: user.categoryOrVenue || prev.category,
+      interests: user.interests || prev.interests
+    }));
+
+    setNotifications(prev => [
+      {
+        id: `notif-welcome-${Date.now()}`,
+        title: '🎉 Welcome to Plazr SA!',
+        message: `Your account as an ${user.role === 'planner' ? 'Event Organiser' : 'Market Vendor'} is active and synchronized with Neon DB.`,
+        timestamp: 'Just now',
+        read: false,
+        type: 'success',
+        actionTarget: 'discovery'
+      },
+      ...prev
+    ]);
+  };
+
+  const handleLogout = () => {
+    setRegisteredUser(null);
+    try {
+      localStorage.removeItem('plazr_user');
+    } catch (err) {
+      console.error('Error removing user session:', err);
+    }
+    setVendorProfile(INITIAL_VENDOR_PROFILE);
+    setActiveRole('vendor');
+
+    setNotifications(prev => [
+      {
+        id: `notif-logout-${Date.now()}`,
+        title: '👋 Logged Out Successfully',
+        message: 'You have been signed out of your Plazr account.',
+        timestamp: 'Just now',
+        read: false,
+        type: 'system',
+        actionTarget: 'discovery'
+      },
+      ...prev
+    ]);
+
+    setIsAuthModalOpen(true);
+  };
 
   // Automated Push Notification Checker for Outdated Compliance & 2-Day Market Opening Alerts
   useEffect(() => {
@@ -245,54 +344,7 @@ export default function App() {
     }
   };
 
-  const handleRegisterComplete = (user: RegisteredUser) => {
-    setRegisteredUser(user);
-    setActiveRole(user.role);
 
-    setVendorProfile(prev => ({
-      ...prev,
-      ownerName: user.fullName,
-      businessName: user.businessOrOrgName,
-      email: user.email,
-      phone: user.phone,
-      interests: user.interests
-    }));
-
-    setNotifications(prev => [
-      {
-        id: `notif-welcome-${Date.now()}`,
-        title: '🎉 Welcome to Plazr SA!',
-        message: `Your account as an ${user.role === 'planner' ? 'Event Organiser' : 'Market Vendor'} has been registered with tailored interests.`,
-        timestamp: 'Just now',
-        read: false,
-        type: 'success',
-        actionTarget: 'discovery'
-      },
-      ...prev
-    ]);
-  };
-
-  const handleLogout = (roleToLogout?: UserRole) => {
-    const previousRole = roleToLogout || activeRole;
-    setRegisteredUser(null);
-    if (previousRole === 'planner' || activeRole === 'planner') {
-      setActiveRole('vendor');
-    }
-    setVendorProfile(INITIAL_VENDOR_PROFILE);
-
-    setNotifications(prev => [
-      {
-        id: `notif-logout-${Date.now()}`,
-        title: '👋 Logged Out Successfully',
-        message: `You have been safely logged out of your ${previousRole === 'planner' ? 'Event Organiser' : 'Market Vendor'} session.`,
-        timestamp: 'Just now',
-        read: false,
-        type: 'system',
-        actionTarget: 'discovery'
-      },
-      ...prev
-    ]);
-  };
 
   // Selected Market for Interactive Stall Picker Overlay
   const [selectedMarketForStallPicker, setSelectedMarketForStallPicker] = useState<MarketEvent | null>(null);
@@ -920,6 +972,18 @@ export default function App() {
               </button>
 
               <button
+                onClick={() => setVendorActiveTab('sales')}
+                className={`flex-1 py-2 rounded-full text-xs font-bold transition-all flex items-center justify-center space-x-1.5 ${
+                  vendorActiveTab === 'sales'
+                    ? 'bg-slate-900 text-white shadow-xs font-extrabold'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <TrendingUp className="w-3.5 h-3.5 text-amber-500" />
+                <span>Sales & Revenue</span>
+              </button>
+
+              <button
                 onClick={() => setVendorActiveTab('applications')}
                 className={`flex-1 py-2 rounded-full text-xs font-bold transition-all flex items-center justify-center space-x-1.5 ${
                   vendorActiveTab === 'applications'
@@ -928,7 +992,7 @@ export default function App() {
                 }`}
               >
                 <Calendar className="w-3.5 h-3.5 text-indigo-500" />
-                <span>Application Progress ({applications.length})</span>
+                <span>Applications ({applications.length})</span>
               </button>
 
               <button
@@ -968,6 +1032,18 @@ export default function App() {
               />
             )}
 
+            {/* TAB CONTENT: Sales & Revenue Analytics */}
+            {vendorActiveTab === 'sales' && (
+              <SalesDashboard
+                registeredUser={registeredUser}
+                vendorProfile={vendorProfile}
+                applications={applications}
+                walletBalanceZar={walletBalanceZar}
+                walletTransactions={walletTransactions}
+                onOpenWallet={() => setIsWalletOpen(true)}
+              />
+            )}
+
             {/* TAB CONTENT: Vendor Applications List */}
             {vendorActiveTab === 'applications' && (
               <VendorApplicationsList
@@ -988,6 +1064,16 @@ export default function App() {
             )}
 
           </div>
+        )}
+
+        {/* MASTER ADMIN PORTAL VIEW */}
+        {activeRole === 'admin' && (
+          <AdminDashboard
+            markets={markets}
+            applications={applications}
+            registeredUser={registeredUser}
+            onUpdateMarkets={setMarkets}
+          />
         )}
 
         {/* MARKET PLANNER PORTAL VIEW */}
@@ -1063,6 +1149,17 @@ export default function App() {
               </button>
             </div>
 
+            {/* TAB CONTENT: Source Suppliers & Vendors Directory */}
+            {plannerActiveTab === 'directory' && (
+              <OrganizerVendorDirectory
+                activeMarket={activePlannerMarket}
+                onInviteVendor={(vendor) => {
+                  alert(`Direct Invitation Sent to ${vendor.businessName} (${vendor.ownerName}) via Plazr SMS & Email!`);
+                }}
+                onOpenChat={(vendorId) => handleOpenChatForMarket(activePlannerMarket.id)}
+              />
+            )}
+
             {/* TAB CONTENT: Applicant Queue & Backup Waitlist */}
             {plannerActiveTab === 'queue' && (
               <ApplicantSwipeDashboard
@@ -1076,15 +1173,6 @@ export default function App() {
                 onPromoteWaitlistVendor={handlePromoteWaitlistVendor}
                 onOpenChatWithVendor={(vendorId) => handleOpenChatForMarket(activePlannerMarket.id)}
                 onNavigateToDirectory={() => setPlannerActiveTab('directory')}
-              />
-            )}
-
-            {/* TAB CONTENT: Sourcing Vendors, Artisans & Event Infrastructure Suppliers */}
-            {plannerActiveTab === 'directory' && (
-              <OrganizerVendorDirectory
-                activeMarket={activePlannerMarket}
-                markets={markets}
-                onOpenChatWithVendor={(vendorId) => handleOpenChatForMarket(activePlannerMarket.id)}
               />
             )}
 

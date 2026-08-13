@@ -125,10 +125,10 @@ export const VendorApplicationsList: React.FC<VendorApplicationsListProps> = ({
           applications.map((app) => (
             <div
               key={app.id}
-              className="bg-slate-950 text-white border border-slate-800 rounded-3xl overflow-hidden shadow-xl hover:border-slate-700 transition-all"
+              className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:border-slate-300 transition-all"
             >
               {/* Market Name Header with Image Banner & White Lettering */}
-              <div className="relative p-4 sm:p-5 bg-slate-900 text-white min-h-[105px] sm:min-h-[115px] flex flex-col justify-end overflow-hidden">
+              <div className="relative p-4 sm:p-5 bg-slate-950 text-white min-h-[105px] sm:min-h-[115px] flex flex-col justify-end overflow-hidden">
                 {/* Background image banner */}
                 <img
                   src={getMarketBannerImage(app)}
@@ -145,7 +145,7 @@ export const VendorApplicationsList: React.FC<VendorApplicationsListProps> = ({
                     </h3>
                     <p className="text-xs text-slate-200 flex items-center gap-1.5 font-medium drop-shadow-sm">
                       <Calendar className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                      Event Date: <strong className="text-white">{app.eventDate}</strong> • Spot: <strong className="text-emerald-300">{app.selectedSpotId}</strong> <span className="text-slate-400">({app.selectedSpotZone})</span>
+                      Event Date: <strong className="text-white">{app.eventDate}</strong> • Spot: <strong className="text-emerald-300">{app.selectedSpotId}</strong> <span className="text-slate-300">({app.selectedSpotZone})</span>
                     </p>
                   </div>
 
@@ -197,11 +197,11 @@ export const VendorApplicationsList: React.FC<VendorApplicationsListProps> = ({
               </div>
 
               {/* Card Body Details */}
-              <div className="p-4 sm:p-5 space-y-4 bg-slate-950">
+              <div className="p-4 sm:p-5 space-y-4">
                 {/* Special Banners for Waitlist and Payment Countdown */}
               {app.status === 'waitlisted' && (
-                <div className="p-3 rounded-2xl bg-amber-950/80 border border-amber-800/80 text-amber-200 text-xs flex items-center space-x-2">
-                  <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
+                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-xs flex items-center space-x-2">
+                  <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
                   <span>
                     <strong>Standby Backup Queue Position #{app.waitlistPosition || 1}:</strong> If the primary vendor fails to complete payment within 48 hours, this stall spot will be automatically offered to you!
                   </span>
@@ -209,9 +209,9 @@ export const VendorApplicationsList: React.FC<VendorApplicationsListProps> = ({
               )}
 
               {app.status === 'approved_pending_payment' && (
-                <div className="p-3 rounded-2xl bg-indigo-950/80 border border-indigo-800/80 text-indigo-200 text-xs flex items-center justify-between gap-2">
+                <div className="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-950 text-xs flex items-center justify-between gap-2">
                   <div className="flex items-center space-x-2">
-                    <Clock className="w-4 h-4 text-indigo-400 shrink-0 animate-pulse" />
+                    <Clock className="w-4 h-4 text-indigo-600 shrink-0 animate-pulse" />
                     <span>
                       <strong>{app.unpaidHoursRemaining || 48} Hours Remaining to Complete Payment:</strong> Pay before deadline or stall spot will be released to the standby waitlist vendor.
                     </span>
@@ -220,8 +220,8 @@ export const VendorApplicationsList: React.FC<VendorApplicationsListProps> = ({
               )}
 
               {app.status === 'payment_expired' && (
-                <div className="p-3 rounded-2xl bg-rose-950/80 border border-rose-800/80 text-rose-200 text-xs flex items-center space-x-2">
-                  <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-950 text-xs flex items-center space-x-2">
+                  <XCircle className="w-4 h-4 text-rose-600 shrink-0" />
                   <span>
                     <strong>Payment Timeout Elapsed:</strong> Payment was not received within the 48-hour window. This spot was re-allocated to the next backup vendor on the waitlist.
                   </span>
@@ -231,17 +231,17 @@ export const VendorApplicationsList: React.FC<VendorApplicationsListProps> = ({
               {/* Fee & Action Bar */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1 text-xs">
                 
-                <div className="text-slate-300 space-y-1 font-medium">
+                <div className="text-slate-600 space-y-1 font-medium">
                   <p>
-                    Stall Fee: <strong className="text-white text-sm">R {app.feeBreakdown.totalZar.toFixed(2)}</strong>
-                    <span className="text-[10px] text-slate-400 ml-2">(Plazr 5% fee included • Deducted separately from payout once paid)</span>
+                    Stall Fee: <strong className="text-slate-900 text-sm">R {app.feeBreakdown.totalZar.toFixed(2)}</strong>
+                    <span className="text-[10px] text-slate-500 ml-2">(Plazr 5% fee included • Deducted separately from payout once paid)</span>
                   </p>
-                  <p className="text-[11px] text-indigo-300 font-bold flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5 text-indigo-400" />
+                  <p className="text-[11px] text-indigo-700 font-bold flex items-center gap-1">
+                    <Clock className="w-3.5 h-3.5 text-indigo-600" />
                     Load-in Arrival Window: {app.loadInSlotTime || '06:00 - 06:30 AM (Slot A)'}
                   </p>
                   {app.payfastReference && (
-                    <p className="text-[11px] text-slate-400">PayFast Ref: <code className="text-white font-bold">{app.payfastReference}</code></p>
+                    <p className="text-[11px] text-slate-500">PayFast Ref: <code className="text-slate-900 font-bold">{app.payfastReference}</code></p>
                   )}
                 </div>
 
@@ -249,16 +249,16 @@ export const VendorApplicationsList: React.FC<VendorApplicationsListProps> = ({
                 <div className="flex items-center space-x-2 flex-wrap gap-y-2">
                   <button
                     onClick={() => onOpenChat(app.marketId)}
-                    className="px-3.5 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-slate-200 font-bold text-xs flex items-center space-x-1.5 border border-slate-800 shadow-xs cursor-pointer"
+                    className="px-3 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center space-x-1.5 border border-slate-200 shadow-xs"
                   >
-                    <MessageSquare className="w-3.5 h-3.5 text-indigo-400" />
+                    <MessageSquare className="w-3.5 h-3.5 text-indigo-600" />
                     <span>Chat Planner</span>
                   </button>
 
                   {app.status === 'approved_pending_payment' && (
                     <button
                       onClick={() => onTriggerPayment(app)}
-                      className="px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs flex items-center space-x-1.5 shadow-md transition-all animate-bounce cursor-pointer"
+                      className="px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs flex items-center space-x-1.5 shadow-md transition-all animate-bounce"
                     >
                       <CreditCard className="w-3.5 h-3.5" />
                       <span>PayFast Now (R {app.feeBreakdown.totalZar.toFixed(2)})</span>
@@ -269,7 +269,7 @@ export const VendorApplicationsList: React.FC<VendorApplicationsListProps> = ({
                     <>
                       <button
                         onClick={() => setSelectedAppForPassQR(app)}
-                        className="px-3.5 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs flex items-center space-x-1.5 border border-slate-800 shadow-xs transition-all cursor-pointer"
+                        className="px-3.5 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs flex items-center space-x-1.5 shadow-xs transition-all"
                       >
                         <QrCode className="w-4 h-4 text-emerald-400" />
                         <span>Plazr Gate Pass</span>
@@ -277,7 +277,7 @@ export const VendorApplicationsList: React.FC<VendorApplicationsListProps> = ({
 
                       <button
                         onClick={() => setSelectedAppForGraphic(app)}
-                        className="px-3.5 py-2 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-extrabold text-xs flex items-center space-x-1.5 shadow-xs transition-all cursor-pointer"
+                        className="px-3.5 py-2 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-extrabold text-xs flex items-center space-x-1.5 shadow-xs transition-all"
                       >
                         <Sparkles className="w-3.5 h-3.5 text-amber-300" />
                         <span>Social Graphic</span>
@@ -288,10 +288,10 @@ export const VendorApplicationsList: React.FC<VendorApplicationsListProps> = ({
 
               </div>
 
-              </div>
             </div>
-          ))
-        )}
+          </div>
+        ))
+      )}
       </div>
 
     </div>
